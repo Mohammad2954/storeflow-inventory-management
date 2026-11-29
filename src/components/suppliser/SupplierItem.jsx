@@ -17,6 +17,7 @@ function SupplierItem({
   getSuppliser,
   id,
   getSuppliserEdit,
+  changeShow,
 }) {
   return (
     <tr className="text-center mt-2 border-t border-gray-200">
@@ -59,7 +60,12 @@ function SupplierItem({
               getSuppliserEdit(id);
             }}
           />
-          <RiShoppingBasket2Fill className="text-gray-400 size-5 cursor-pointer hover:text-blue-500 transition duration-300 ease-in" />
+          <RiShoppingBasket2Fill
+            onClick={() => {
+              changeShow();
+            }}
+            className="text-gray-400 size-5 cursor-pointer hover:text-blue-500 transition duration-300 ease-in"
+          />
           <MdOutlinePayment className="text-gray-400 size-5 cursor-pointer hover:text-blue-500 transition duration-300 ease-in" />
         </div>
       </td>

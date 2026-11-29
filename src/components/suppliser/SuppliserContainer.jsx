@@ -10,11 +10,13 @@ import useMutation from "../../hooks/useMutation.js";
 import SupplierEditModal from "./SupplierEditModal.jsx";
 import SupplierEdit from "./SupplierEditModal.jsx";
 import { getData } from "../../feature/Getdata/getData.js";
+import RegisterPurchaseModal from "./RegisterPurchaseModal.jsx";
 
 function SuppliserContainer({ suppliers }) {
   const [supplier, setSupplier] = useState(null);
   const [edit, setEdit] = useState(false);
   const [show, setShow] = useState(false);
+  const [purchase, setPurchase] = useState(false);
 
   const reduce = (state, action) => {
     switch (action.type) {
@@ -135,6 +137,9 @@ function SuppliserContainer({ suppliers }) {
                   {...item}
                   getSuppliser={getSuppliser}
                   getSuppliserEdit={getSuppliserEdit}
+                  changeShow={() => {
+                    setPurchase(!purchase);
+                  }}
                 />
               ))}
             </tbody>
@@ -155,6 +160,16 @@ function SuppliserContainer({ suppliers }) {
           sendEdit={sendEdit}
           changeShoeEdit={() => {
             setEdit(!edit);
+          }}
+        />
+      ) : null}
+      {purchase ? (
+        <RegisterPurchaseModal
+          state={state}
+          dispatch={dispatch}
+          sendEdit={sendEdit}
+          changeShow={() => {
+            setPurchase(!purchase);
           }}
         />
       ) : null}
