@@ -14,20 +14,7 @@ import {
 import useFetch from "../../hooks/useFetch";
 function RegisterPurchaseModal({ changeShow }) {
   const { data, loading, error } = useFetch("products");
-  const [items, setItems] = useState([
-    {
-      id: 1,
-      product: "قهوه اسپرسو",
-      quantity: 10,
-      price: 450000,
-    },
-    {
-      id: 2,
-      product: "چای سبز",
-      quantity: 5,
-      price: 195000,
-    },
-  ]);
+  const [items, setItems] = useState([]);
 
   const [shippingCost, setShippingCost] = useState(150000);
   const [paidAmount, setPaidAmount] = useState(2000000);
@@ -49,7 +36,14 @@ function RegisterPurchaseModal({ changeShow }) {
 
   const updateItem = (id, field, value) => {
     setItems((prev) =>
-      prev.map((item) => (item.id === id ? { ...item, [field]: value } : item)),
+      prev.map((item) =>
+        item.id === id
+          ? {
+              ...item,
+              [field]: value,
+            }
+          : item,
+      ),
     );
   };
 
@@ -174,7 +168,7 @@ function RegisterPurchaseModal({ changeShow }) {
               <button
                 type="button"
                 onClick={addItem}
-                className="flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-700 transition hover:bg-green-100"
+                className="cursor-pointer flex items-center gap-2 rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-sm font-medium text-green-700 transition hover:bg-green-100"
               >
                 <FiPlus size={17} />
                 افزودن محصول
@@ -199,9 +193,23 @@ function RegisterPurchaseModal({ changeShow }) {
                       <td className="px-4 py-3">
                         <select
                           value={item.product}
-                          onChange={(e) =>
-                            updateItem(item.id, "product", e.target.value)
-                          }
+                          onChange={(e) => {
+                            const selectedProduct = data.find(
+                              (product) => product.name === e.target.value,
+                            );
+
+                            setItems((prev) =>
+                              prev.map((currentItem) =>
+                                currentItem.id === item.id
+                                  ? {
+                                      ...currentItem,
+                                      product: e.target.value,
+                                      price: selectedProduct?.price ?? 100,
+                                    }
+                                  : currentItem,
+                              ),
+                            );
+                          }}
                           className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 outline-none focus:border-green-500"
                         >
                           <option value="">انتخاب محصول</option>
@@ -241,7 +249,7 @@ function RegisterPurchaseModal({ changeShow }) {
                               Math.max(0, Number(e.target.value) || 0),
                             )
                           }
-                          className="w-36 rounded-lg border border-gray-200 px-3 py-2 outline-none focus:border-green-500"
+                          className="w-36 rounded-lg border border-green-900 px-3 py-2 outline-none focus:border-green-500"
                         />
                       </td>
 
@@ -253,7 +261,7 @@ function RegisterPurchaseModal({ changeShow }) {
                         <button
                           type="button"
                           onClick={() => removeItem(item.id)}
-                          className="rounded-lg p-2 text-red-500 transition hover:bg-red-50"
+                          className="cursor-pointer rounded-lg p-2 text-red-500 transition hover:bg-red-50"
                           title="حذف محصول"
                         >
                           <FiTrash2 size={17} />
