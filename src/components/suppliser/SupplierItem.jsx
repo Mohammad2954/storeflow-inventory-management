@@ -18,6 +18,7 @@ function SupplierItem({
   id,
   getSuppliserEdit,
   changeShow,
+  getSuppliserPur,
 }) {
   return (
     <tr className="text-center mt-2 border-t border-gray-200">
@@ -62,6 +63,7 @@ function SupplierItem({
           />
           <RiShoppingBasket2Fill
             onClick={() => {
+              getSuppliserPur(id);
               changeShow();
             }}
             className="text-gray-400 size-5 cursor-pointer hover:text-blue-500 transition duration-300 ease-in"

@@ -99,6 +99,10 @@ function SuppliserContainer({ suppliers }) {
     setSupplier(data);
     setShow(!show);
   };
+  const getSuppliserPur = async (id) => {
+    const data = suppliers.find((e) => e.id == id);
+    setSupplier(data);
+  };
 
   const getSuppliserEdit = async (id) => {
     const data = suppliers.find((e) => e.id == id);
@@ -137,6 +141,7 @@ function SuppliserContainer({ suppliers }) {
                   {...item}
                   getSuppliser={getSuppliser}
                   getSuppliserEdit={getSuppliserEdit}
+                  getSuppliserPur={getSuppliserPur}
                   changeShow={() => {
                     setPurchase(!purchase);
                   }}
@@ -165,9 +170,8 @@ function SuppliserContainer({ suppliers }) {
       ) : null}
       {purchase ? (
         <RegisterPurchaseModal
+          supplier={supplier}
           state={state}
-          dispatch={dispatch}
-          sendEdit={sendEdit}
           changeShow={() => {
             setPurchase(!purchase);
           }}

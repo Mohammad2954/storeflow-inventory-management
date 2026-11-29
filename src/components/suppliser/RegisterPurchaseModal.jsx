@@ -12,13 +12,17 @@ import {
   FiFileText,
 } from "react-icons/fi";
 import useFetch from "../../hooks/useFetch";
-function RegisterPurchaseModal({ changeShow }) {
+import { getData } from "../../feature/Getdata/getData";
+import toast from "react-hot-toast";
+function RegisterPurchaseModal({ changeShow, supplier }) {
   const { data, loading, error } = useFetch("products");
   const [items, setItems] = useState([]);
 
   const [shippingCost, setShippingCost] = useState(150000);
   const [paidAmount, setPaidAmount] = useState(2000000);
-
+  const [expectedDate, setExpectedDate] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState("");
+  const [description, setDescription] = useState("");
   const products = [];
   data.map((e) => {
     products.push(e.name);
@@ -46,7 +50,6 @@ function RegisterPurchaseModal({ changeShow }) {
       ),
     );
   };
-
   const addItem = () => {
     setItems((prev) => [
       ...prev,
@@ -61,6 +64,42 @@ function RegisterPurchaseModal({ changeShow }) {
 
   const removeItem = (id) => {
     setItems((prev) => prev.filter((item) => item.id !== id));
+  };
+  const purchaseData = {
+    supplierId: supplier.id,
+    supplierName: supplier.name,
+
+    date: new Date().toISOString(),
+    orderDate: new Date().toISOString(),
+    expectedDate: expectedDate || null,
+
+    items: items.map((item) => {
+      const product = data.find((product) => product.name === item.product);
+      if (!product) return null;
+      return {
+        productId: product.id,
+        productName: product.name,
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.price),
+      };
+    }),
+
+    shippingCost: Number(shippingCost) || 0,
+    paidAmount: Number(paidAmount) || 0,
+    paymentMethod: paymentMethod || "نقدی",
+    description: description || "",
+  };
+  const sendPurchase = async () => {
+    const result = await getData("purchases", "POST", purchaseData);
+    if (
+      result.message ===
+      "سفارش خرید ثبت شد؛ برای افزایش موجودی آن را دریافت کن."
+    ) {
+      toast.success("سفارش خرید ثبت شد؛ برای افزایش موجودی آن را دریافت کن.");
+    } else {
+      toast.error("مشکلی پیش امده است");
+    }
+    changeShow();
   };
 
   return (
@@ -150,6 +189,10 @@ function RegisterPurchaseModal({ changeShow }) {
                   تاریخ مورد انتظار دریافت
                 </label>
                 <input
+                  value={expectedDate}
+                  onChange={(e) => {
+                    setExpectedDate(e.target.value);
+                  }}
                   type="date"
                   className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
                 />
@@ -313,7 +356,13 @@ function RegisterPurchaseModal({ changeShow }) {
                 <label className="mb-2 block text-sm text-gray-600">
                   روش پرداخت
                 </label>
-                <select className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 outline-none focus:border-green-500">
+                <select
+                  value={paymentMethod}
+                  onChange={(e) => {
+                    setPaymentMethod(e.target.value);
+                  }}
+                  className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2.5 outline-none focus:border-green-500"
+                >
                   <option>نقدی</option>
                   <option>کارت به کارت</option>
                   <option>انتقال بانکی</option>
@@ -330,6 +379,10 @@ function RegisterPurchaseModal({ changeShow }) {
 
               <textarea
                 rows={5}
+                value={description}
+                onChange={(e) => {
+                  setDescription(e.target.value);
+                }}
                 placeholder="توضیحات یا نکات مربوط به این سفارش..."
                 className="w-full resize-none rounded-lg border border-gray-200 px-3 py-3 text-sm outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100"
               />
@@ -392,8 +445,11 @@ function RegisterPurchaseModal({ changeShow }) {
             </button>
 
             <button
+              onClick={() => {
+                sendPurchase();
+              }}
               type="button"
-              className="flex items-center gap-2 rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
+              className="cursor-pointer flex items-center gap-2 rounded-lg bg-green-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-700"
             >
               <FiShoppingCart size={17} />
               ثبت سفارش خرید
