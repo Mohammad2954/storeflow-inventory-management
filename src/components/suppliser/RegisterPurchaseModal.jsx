@@ -11,7 +11,9 @@ import {
   FiCalendar,
   FiFileText,
 } from "react-icons/fi";
-function RegisterPurchaseModal({ changeShows }) {
+import useFetch from "../../hooks/useFetch";
+function RegisterPurchaseModal({ changeShow }) {
+  const { data, loading, error } = useFetch("products");
   const [items, setItems] = useState([
     {
       id: 1,
@@ -30,8 +32,10 @@ function RegisterPurchaseModal({ changeShows }) {
   const [shippingCost, setShippingCost] = useState(150000);
   const [paidAmount, setPaidAmount] = useState(2000000);
 
-  const products = ["قهوه اسپرسو", "ماگ سرامیکی", "چای سبز"];
-
+  const products = [];
+  data.map((e) => {
+    products.push(e.name);
+  });
   const subtotal = items.reduce(
     (sum, item) => sum + item.quantity * item.price,
     0,
@@ -90,7 +94,10 @@ function RegisterPurchaseModal({ changeShows }) {
 
           <button
             type="button"
-            className="rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
+            onClick={() => {
+              changeShow();
+            }}
+            className="cursor-pointer rounded-lg p-2 text-gray-400 transition hover:bg-gray-100 hover:text-gray-700"
           >
             <FiX size={22} />
           </button>
@@ -199,7 +206,7 @@ function RegisterPurchaseModal({ changeShows }) {
                         >
                           <option value="">انتخاب محصول</option>
                           {products.map((product) => (
-                            <option key={product} value={product}>
+                            <option key={product.id} value={product}>
                               {product}
                             </option>
                           ))}
@@ -367,8 +374,11 @@ function RegisterPurchaseModal({ changeShows }) {
 
           <div className="flex gap-3">
             <button
+              onClick={() => {
+                changeShow();
+              }}
               type="button"
-              className="rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
+              className="cursor-pointer rounded-lg border border-gray-200 px-5 py-2.5 text-sm font-medium text-gray-600 transition hover:bg-gray-50"
             >
               انصراف
             </button>
