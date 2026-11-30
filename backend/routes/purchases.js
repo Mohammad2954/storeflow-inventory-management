@@ -3,14 +3,11 @@ const express = require("express");
 const fs = require("fs");
 const path = require("path");
 
-const router = express.Router();
-
 const sameId = (a, b) => String(a) === String(b);
 
-const round = (number) =>
-  Math.round(number * 100) / 100;
+const round = (number) => Math.round(number * 100) / 100;
 
-function nextId(items) {
+function nextId(items = []) {
   const ids = items
     .map((item) => Number(item.id))
     .filter(Number.isFinite);
@@ -32,10 +29,27 @@ function getStatus(status) {
     .toLowerCase();
 
   if (
-    ["تکمیل‌شده", "تکمیل شده", "دریافت‌شده",
-      "دریافت شده", "completed", "received"].includes(value)
+    [
+      "تکمیل‌شده",
+      "تکمیل شده",
+      "دریافت‌شده",
+      "دریافت شده",
+      "completed",
+      "received",
+    ].includes(value)
   ) {
     return "received";
+  }
+
+  if (
+    [
+      "دریافت ناقص",
+      "دریافت‌شده ناقص",
+      "partially received",
+      "partial",
+    ].includes(value)
+  ) {
+    return "partial";
   }
 
   if (
@@ -89,10 +103,7 @@ function saveChanges(dataPath, changes) {
           fs.writeFileSync(filePath, oldContent, "utf8");
         }
       } catch (rollbackError) {
-        console.error(
-          "Rollback failed:",
-          rollbackError.message
-        );
+        console.error("Rollback failed:", rollbackError.message);
       }
     }
 
@@ -100,7 +111,7 @@ function saveChanges(dataPath, changes) {
   }
 }
 
-// ساخت اقلام خرید و بررسی داده‌های ارسالی
+// ساخت اقلام سفارش و تجمیع ردیف‌های تکراری یک محصول
 function buildItems(items, db) {
   if (!Array.isArray(items) || items.length === 0) {
     return { error: "خرید باید حداقل یک محصول داشته باشد." };
@@ -123,8 +134,10 @@ function buildItems(items, db) {
     const quantity = Number(row.quantity);
     const unitPrice = Number(row.unitPrice);
 
-    if (!Number.isInteger(quantity) || quantity <= 0) {
-      return { error: "تعداد خرید باید عدد صحیح مثبت باشد." };
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+      return {
+        error: "تعداد خرید باید عدد صحیح مثبت باشد.",
+      };
     }
 
     if (
@@ -137,7 +150,6 @@ function buildItems(items, db) {
     }
 
     const key = String(product.id);
-
     const current = grouped.get(key) || {
       product,
       quantity: 0,
@@ -154,16 +166,15 @@ function buildItems(items, db) {
     productId: entry.product.id,
     productName: entry.product.name,
     quantity: entry.quantity,
-    unitPrice: round(
-      entry.totalCost / entry.quantity
-    ),
+    receivedQuantity: 0,
+    unitPrice: round(entry.totalCost / entry.quantity),
     totalPrice: round(entry.totalCost),
   }));
 
   return { items: result, grouped };
 }
 
-// محاسبه موجودی و بهای میانگین پس از دریافت خرید
+// به‌روزرسانی موجودی فقط با مقدار ورودی همین مرحله
 function prepareStockChanges(db, grouped, purchaseId, date) {
   const nextProducts = db.products.map((product) => {
     const entry = grouped.get(String(product.id));
@@ -174,8 +185,7 @@ function prepareStockChanges(db, grouped, purchaseId, date) {
     const incomingQty = entry.quantity;
     const newStock = oldStock + incomingQty;
 
-    const oldCostValue =
-      product.averageCost ?? product.costPrice;
+    const oldCostValue = product.averageCost ?? product.costPrice;
 
     const oldCost =
       oldCostValue === undefined ||
@@ -184,14 +194,11 @@ function prepareStockChanges(db, grouped, purchaseId, date) {
         ? null
         : Number(oldCostValue);
 
-    // اگر بهای قبلی مشخص نیست، بهای قبلی را حدس نمی‌زنیم.
     const averageCost =
       oldStock === 0
         ? entry.totalCost / incomingQty
         : Number.isFinite(oldCost) && oldCost >= 0
-          ? (
-              oldStock * oldCost + entry.totalCost
-            ) / newStock
+          ? (oldStock * oldCost + entry.totalCost) / newStock
           : null;
 
     const updated = {
@@ -219,13 +226,9 @@ function prepareStockChanges(db, grouped, purchaseId, date) {
 
     if (!entry) return row;
 
-    const field =
-      row.quantity !== undefined ? "quantity" : "stock";
-
+    const field = row.quantity !== undefined ? "quantity" : "stock";
     const quantity = Number(row[field] ?? 0) + entry.quantity;
-    const minimum = Number(
-      row.minQuantity ?? row.minStock ?? 0
-    );
+    const minimum = Number(row.minQuantity ?? row.minStock ?? 0);
 
     return {
       ...row,
@@ -240,7 +243,6 @@ function prepareStockChanges(db, grouped, purchaseId, date) {
     };
   });
 
-  // برای محصولی که رکورد انبار ندارد، رکورد جدید ایجاد می‌کنیم.
   const knownIds = new Set(
     nextInventory.map((row) =>
       String(row.productId ?? row.product_id)
@@ -254,6 +256,8 @@ function prepareStockChanges(db, grouped, purchaseId, date) {
       sameId(item.id, productId)
     );
 
+    if (!product) continue;
+
     nextInventory.push({
       id: nextId(nextInventory),
       productId: product.id,
@@ -265,8 +269,7 @@ function prepareStockChanges(db, grouped, purchaseId, date) {
       warehouse: "انبار اصلی",
       lastUpdated: date,
       status:
-        Number(product.stock ?? 0) <=
-        Number(product.minStock ?? 0)
+        Number(product.stock ?? 0) <= Number(product.minStock ?? 0)
           ? "کمبود موجودی"
           : "موجود",
     });
@@ -274,9 +277,9 @@ function prepareStockChanges(db, grouped, purchaseId, date) {
     knownIds.add(productId);
   }
 
-  const nextMovements = [...db.stockMovements];
+  const nextMovements = [...(db.stockMovements || [])];
 
-  for (const [productId, entry] of grouped) {
+  for (const [, entry] of grouped) {
     nextMovements.push({
       id: nextId(nextMovements),
       productId: entry.product.id,
@@ -332,7 +335,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
       });
     }
 
-    res.json({ success: true, data: purchase });
+    return res.json({ success: true, data: purchase });
   });
 
   // ثبت سفارش خرید
@@ -359,10 +362,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
 
     const shippingCost = Number(body.shippingCost ?? 0);
 
-    if (
-      !Number.isFinite(shippingCost) ||
-      shippingCost < 0
-    ) {
+    if (!Number.isFinite(shippingCost) || shippingCost < 0) {
       return res.status(400).json({
         success: false,
         message: "هزینه ارسال معتبر نیست.",
@@ -378,9 +378,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
       });
     }
 
-    const status = body.status || "در انتظار دریافت";
-
-    if (getStatus(status) === "cancelled") {
+    if (getStatus(body.status) === "cancelled") {
       return res.status(400).json({
         success: false,
         message: "سفارش جدید را با وضعیت لغوشده ثبت نکنید.",
@@ -389,7 +387,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
 
     const id = nextId(db.purchases);
     const date = new Date().toISOString();
-    const received = getStatus(status) === "received";
+    const received = getStatus(body.status) === "received";
 
     const itemTotal = built.items.reduce(
       (sum, item) => sum + item.totalPrice,
@@ -399,8 +397,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
     const purchase = {
       id,
       orderNumber:
-        body.orderNumber ||
-        `PO-${String(id).padStart(4, "0")}`,
+        body.orderNumber || `PO-${String(id).padStart(4, "0")}`,
       supplierId: supplier.id,
       supplierName: supplier.name,
       orderDate: body.orderDate || date.slice(0, 10),
@@ -411,7 +408,10 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
         (sum, item) => sum + item.quantity,
         0
       ),
-      items: built.items,
+      items: built.items.map((item) => ({
+        ...item,
+        receivedQuantity: received ? item.quantity : 0,
+      })),
       shippingCost,
       totalAmount: round(itemTotal + shippingCost),
       description: body.description || "",
@@ -419,10 +419,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
 
     const nextPurchases = [...db.purchases, purchase];
 
-    let changes = [
-      ["purchases.json", nextPurchases],
-    ];
-
+    let changes = [["purchases.json", nextPurchases]];
     let stockChanges = null;
 
     if (received) {
@@ -468,7 +465,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
     });
   });
 
-  // دریافت کالاهای سفارش خرید
+  // دریافت کامل یا مرحله‌ای اقلام خرید
   router.post("/:id/receive", (req, res) => {
     const purchase = db.purchases.find((item) =>
       sameId(item.id, req.params.id)
@@ -484,7 +481,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
     if (getStatus(purchase.status) === "received") {
       return res.status(409).json({
         success: false,
-        message: "این خرید قبلاً دریافت شده است.",
+        message: "این خرید قبلاً به‌طور کامل دریافت شده است.",
       });
     }
 
@@ -495,39 +492,158 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
       });
     }
 
-    const built = buildItems(
-      (purchase.items || []).map((item) => ({
-        productId: item.productId,
-        quantity: item.quantity,
-        unitPrice: item.unitPrice,
-      })),
-      db
-    );
+    const incomingItems = req.body?.items;
 
-    if (built.error) {
-      return res.status(built.status || 400).json({
+    if (!Array.isArray(incomingItems) || incomingItems.length === 0) {
+      return res.status(400).json({
         success: false,
-        message: built.error,
+        message: "حداقل یک محصول برای دریافت انتخاب کنید.",
       });
     }
+
+    const requestedByProduct = new Map();
+
+    for (const row of incomingItems) {
+      if (!isObject(row) || row.productId === undefined) {
+        return res.status(400).json({
+          success: false,
+          message: "اطلاعات محصول دریافتی معتبر نیست.",
+        });
+      }
+
+      const quantity = Number(row.receivedQuantity);
+
+      if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: "تعداد دریافتی باید عدد صحیح مثبت باشد.",
+        });
+      }
+
+      const key = String(row.productId);
+      requestedByProduct.set(
+        key,
+        (requestedByProduct.get(key) || 0) + quantity
+      );
+    }
+
+    const updatedItems = (purchase.items || []).map((item) => ({
+      ...item,
+      receivedQuantity: Number(
+        item.receivedQuantity ?? item.received ?? 0
+      ),
+    }));
+
+    const grouped = new Map();
+
+    for (const [productId, incomingQuantity] of requestedByProduct) {
+      const matchingItems = updatedItems.filter((item) =>
+        sameId(item.productId, productId)
+      );
+
+      if (matchingItems.length !== 1) {
+        return res.status(400).json({
+          success: false,
+          message:
+            matchingItems.length === 0
+              ? `محصول ${productId} در این سفارش وجود ندارد.`
+              : `محصول ${productId} چند بار در سفارش ثبت شده است.`,
+        });
+      }
+
+      const item = matchingItems[0];
+      const orderedQuantity = Number(item.quantity);
+      const alreadyReceived = Number(item.receivedQuantity);
+
+      if (
+        !Number.isSafeInteger(orderedQuantity) ||
+        orderedQuantity <= 0 ||
+        !Number.isSafeInteger(alreadyReceived) ||
+        alreadyReceived < 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: `اطلاعات تعداد محصول ${item.productName || productId} معتبر نیست.`,
+        });
+      }
+
+      const remaining = orderedQuantity - alreadyReceived;
+
+      if (remaining <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: `تمام تعداد محصول ${item.productName || productId} قبلاً دریافت شده است.`,
+        });
+      }
+
+      if (incomingQuantity > remaining) {
+        return res.status(400).json({
+          success: false,
+          message:
+            `تعداد دریافتی ${item.productName || productId} بیشتر از مقدار باقی‌مانده است. مقدار باقی‌مانده: ${remaining}`,
+        });
+      }
+
+      const product = db.products.find((entry) =>
+        sameId(entry.id, item.productId)
+      );
+
+      if (!product) {
+        return res.status(404).json({
+          success: false,
+          message: `محصول ${item.productName || productId} در سیستم پیدا نشد.`,
+        });
+      }
+
+      const unitPrice = Number(item.unitPrice);
+
+      if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+        return res.status(400).json({
+          success: false,
+          message: `قیمت محصول ${item.productName || productId} معتبر نیست.`,
+        });
+      }
+
+      item.receivedQuantity = alreadyReceived + incomingQuantity;
+
+      grouped.set(String(product.id), {
+        product,
+        quantity: incomingQuantity,
+        totalCost: incomingQuantity * unitPrice,
+      });
+    }
+
+    const allReceived = updatedItems.every(
+      (item) =>
+        Number(item.receivedQuantity) >= Number(item.quantity)
+    );
+
+    const hasAnyReceived = updatedItems.some(
+      (item) => Number(item.receivedQuantity) > 0
+    );
 
     const date = new Date().toISOString();
 
     const receivedPurchase = {
       ...purchase,
-      status: "تکمیل‌شده",
-      receivedDate: date.slice(0, 10),
+      items: updatedItems,
+      status: allReceived
+        ? "تکمیل‌شده"
+        : hasAnyReceived
+          ? "دریافت ناقص"
+          : "در انتظار دریافت",
+      receivedDate: allReceived ? date.slice(0, 10) : null,
+      lastReceivedAt: date,
+      lastReceiptNote: String(req.body?.note ?? ""),
     };
 
     const nextPurchases = db.purchases.map((item) =>
-      sameId(item.id, purchase.id)
-        ? receivedPurchase
-        : item
+      sameId(item.id, purchase.id) ? receivedPurchase : item
     );
 
     const stockChanges = prepareStockChanges(
       db,
-      built.grouped,
+      grouped,
       purchase.id,
       date
     );
@@ -546,7 +662,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
 
       return res.status(500).json({
         success: false,
-        message: "دریافت خرید ذخیره نشد.",
+        message: "ذخیره دریافت خرید انجام نشد.",
       });
     }
 
@@ -557,12 +673,14 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
 
     return res.json({
       success: true,
-      message: "خرید دریافت شد و موجودی به‌روزرسانی شد.",
+      message: allReceived
+        ? "تمام اقلام سفارش دریافت شدند و موجودی به‌روزرسانی شد."
+        : "دریافت این مرحله ثبت شد و موجودی به‌اندازه اقلام جدید افزایش یافت.",
       data: receivedPurchase,
     });
   });
 
-  // ویرایش فقط اطلاعات جانبی سفارش
+  // ویرایش اطلاعات جانبی سفارش
   router.patch("/:id", (req, res) => {
     const index = db.purchases.findIndex((item) =>
       sameId(item.id, req.params.id)
@@ -592,6 +710,9 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
       "supplierName",
       "shippingCost",
       "orderNumber",
+      "receivedDate",
+      "lastReceivedAt",
+      "lastReceiptNote",
     ];
 
     const blocked = protectedFields.filter((field) =>
@@ -601,8 +722,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
     if (blocked.length) {
       return res.status(400).json({
         success: false,
-        message:
-          `تغییر این فیلدها از این مسیر مجاز نیست: ${blocked.join(", ")}`,
+        message: `تغییر این فیلدها از این مسیر مجاز نیست: ${blocked.join(", ")}`,
       });
     }
 
@@ -620,6 +740,8 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
     ]);
 
     if (error) {
+      console.error(error);
+
       return res.status(500).json({
         success: false,
         message: "ذخیره تغییرات انجام نشد.",
@@ -628,7 +750,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
 
     db.purchases = nextPurchases;
 
-    res.json({
+    return res.json({
       success: true,
       message: "اطلاعات خرید به‌روزرسانی شد.",
       data: updated,
@@ -636,13 +758,13 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
   });
 
   router.put("/:id", (req, res) => {
-    res.status(405).json({
+    return res.status(405).json({
       success: false,
       message: "جایگزینی کامل خرید غیرفعال است.",
     });
   });
 
-  // سفارش دریافت‌شده حذف نمی‌شود تا سابقه و موجودی ناسازگار نشوند.
+  // خریدی که بخشی از آن دریافت شده نیز حذف نمی‌شود.
   router.delete("/:id", (req, res) => {
     const purchase = db.purchases.find((item) =>
       sameId(item.id, req.params.id)
@@ -655,10 +777,19 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
       });
     }
 
-    if (getStatus(purchase.status) === "received") {
+    const hasReceivedItems = (purchase.items || []).some(
+      (item) =>
+        Number(item.receivedQuantity ?? item.received ?? 0) > 0
+    );
+
+    if (
+      getStatus(purchase.status) === "received" ||
+      hasReceivedItems
+    ) {
       return res.status(409).json({
         success: false,
-        message: "خرید دریافت‌شده بدون برگشت خرید حذف نمی‌شود.",
+        message:
+          "خریدی که تمام یا بخشی از آن دریافت شده، بدون عملیات برگشت خرید حذف نمی‌شود.",
       });
     }
 
@@ -671,6 +802,8 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
     ]);
 
     if (error) {
+      console.error(error);
+
       return res.status(500).json({
         success: false,
         message: "حذف خرید ذخیره نشد.",
@@ -679,7 +812,7 @@ module.exports = function createPurchasesRouter({ db, dataPath }) {
 
     db.purchases = nextPurchases;
 
-    res.json({
+    return res.json({
       success: true,
       message: "سفارش خرید حذف شد.",
       data: purchase,
