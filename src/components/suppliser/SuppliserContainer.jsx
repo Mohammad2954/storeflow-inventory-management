@@ -12,6 +12,7 @@ import SupplierEdit from "./SupplierEditModal.jsx";
 import { getData } from "../../feature/Getdata/getData.js";
 import RegisterPurchaseModal from "./RegisterPurchaseModal.jsx";
 import ReceivePurchaseModal from "./ReceivePurchaseModal.jsx";
+import { data } from "react-router";
 
 function SuppliserContainer({ suppliers }) {
   const [supplier, setSupplier] = useState(null);
@@ -20,6 +21,7 @@ function SuppliserContainer({ suppliers }) {
   const [show, setShow] = useState(false);
   const [showreceivepurchase, setShowReceivePurchase] = useState(false);
   const [purchase, setPurchase] = useState(false);
+  const [afterFilter, setAfterFilter] = useState(null);
 
   const reduce = (state, action) => {
     switch (action.type) {
@@ -122,10 +124,70 @@ function SuppliserContainer({ suppliers }) {
     setInfoPurchase(result);
   };
 
+  const filterReducer = (statefilter, action) => {
+    switch (action.type) {
+      case "searchInput":
+        return { ...statefilter, searchInput: action.value };
+      case "statusfilter":
+        return { ...statefilter, statusfilter: action.value };
+      case "categoryfilter":
+        return { ...statefilter, categoryfilter: action.value };
+
+      case "clear":
+        return {
+          ...statefilter,
+          searchInput: "",
+          statusfilter: "all",
+          categoryfilter: "all",
+        };
+    }
+  };
+  const [statefilter, dispatchfilter] = useReducer(filterReducer, {
+    searchInput: "",
+    statusfilter: "all",
+    categoryfilter: "all",
+  });
+
+  const searchFilter = () => {
+    let data = [];
+    if (statefilter.length !== 0) {
+      suppliers.map((e) => {
+        if (
+          e.name.includes(statefilter.searchInput) ||
+          e.code.includes(statefilter.searchInput)
+        ) {
+          data.push(e);
+        }
+      });
+    }
+    return data;
+  };
+  const stateFilter = () => {
+    if (statefilter.statusfilter === "all") {
+      return searchFilter();
+    }
+    return searchFilter().filter((e) => {
+      return e.status === statefilter.statusfilter;
+    });
+  };
+  const categoryFilter = () => {
+    if (statefilter.categoryfilter === "all") {
+      return stateFilter();
+    }
+    return stateFilter().filter((e) => {
+      return e.category === statefilter.categoryfilter;
+    });
+  };
+
+  console.log(categoryFilter());
+
   return (
     <>
       <div className="w-full border border-gray-200 rounded-2xl overflow-hidden mt-8 shadow-sm bg-white dark:bg-gray-800">
-        <FilterSupplier />
+        <FilterSupplier
+          statefilter={statefilter}
+          dispatchfilter={dispatchfilter}
+        />
         <div className="px-4 rounded-t-2xl overflow-hidden border-gray-200 pb-4">
           <table className="w-full shadow-sm  rounded-t-2xl overflow-hidden">
             <thead>
@@ -140,7 +202,8 @@ function SuppliserContainer({ suppliers }) {
               </tr>
             </thead>
             <tbody>
-              {suppliers.map((item) => (
+              {}
+              {categoryFilter().map((item) => (
                 <SupplierItem
                   key={item.id}
                   {...item}

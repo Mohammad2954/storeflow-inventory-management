@@ -35,8 +35,8 @@ function SupplierItem({
         <span>{phone}</span>
         <span className="text-[13px] font-bold">{contactPerson}</span>
       </td>
-      <td>{totalPurchases ? totalPurchases.toLocaleString() : "Nan"}</td>
-      <td>{debt ? debt.toLocaleString() : "Nan"}</td>
+      <td>{totalPurchases ? totalPurchases.toLocaleString() : 0}</td>
+      <td>{debt ? debt.toLocaleString() : 0}</td>
       <td>
         <span
           className={clsx(
