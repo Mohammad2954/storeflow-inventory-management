@@ -11,11 +11,14 @@ import SupplierEditModal from "./SupplierEditModal.jsx";
 import SupplierEdit from "./SupplierEditModal.jsx";
 import { getData } from "../../feature/Getdata/getData.js";
 import RegisterPurchaseModal from "./RegisterPurchaseModal.jsx";
+import ReceivePurchaseModal from "./ReceivePurchaseModal.jsx";
 
 function SuppliserContainer({ suppliers }) {
   const [supplier, setSupplier] = useState(null);
+  const [infoPurchase, setInfoPurchase] = useState(null);
   const [edit, setEdit] = useState(false);
   const [show, setShow] = useState(false);
+  const [showreceivepurchase, setShowReceivePurchase] = useState(false);
   const [purchase, setPurchase] = useState(false);
 
   const reduce = (state, action) => {
@@ -112,9 +115,11 @@ function SuppliserContainer({ suppliers }) {
   };
   const sendEdit = async () => {
     const result = await getData(`suppliers/${state.id}`, "PATCH", state);
-    console.log(result);
-
     setEdit(!edit);
+  };
+  const reciveInfo = async (id) => {
+    const result = await getData(`purchases/${id}`);
+    setInfoPurchase(result);
   };
 
   return (
@@ -142,6 +147,10 @@ function SuppliserContainer({ suppliers }) {
                   getSuppliser={getSuppliser}
                   getSuppliserEdit={getSuppliserEdit}
                   getSuppliserPur={getSuppliserPur}
+                  reciveInfo={reciveInfo}
+                  showReceve={() => {
+                    setShowReceivePurchase(!showreceivepurchase);
+                  }}
                   changeShow={() => {
                     setPurchase(!purchase);
                   }}
@@ -174,6 +183,14 @@ function SuppliserContainer({ suppliers }) {
           state={state}
           changeShow={() => {
             setPurchase(!purchase);
+          }}
+        />
+      ) : null}
+      {showreceivepurchase ? (
+        <ReceivePurchaseModal
+          infoPurchase={infoPurchase}
+          close={() => {
+            setShowReceivePurchase(!showreceivepurchase);
           }}
         />
       ) : null}

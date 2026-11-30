@@ -19,6 +19,8 @@ function SupplierItem({
   getSuppliserEdit,
   changeShow,
   getSuppliserPur,
+  showReceve,
+  reciveInfo,
 }) {
   return (
     <tr className="text-center mt-2 border-t border-gray-200">
@@ -68,7 +70,13 @@ function SupplierItem({
             }}
             className="text-gray-400 size-5 cursor-pointer hover:text-blue-500 transition duration-300 ease-in"
           />
-          <MdOutlinePayment className="text-gray-400 size-5 cursor-pointer hover:text-blue-500 transition duration-300 ease-in" />
+          <MdOutlinePayment
+            onClick={() => {
+              reciveInfo(id);
+              showReceve();
+            }}
+            className="text-gray-400 size-5 cursor-pointer hover:text-blue-500 transition duration-300 ease-in"
+          />
         </div>
       </td>
     </tr>
