@@ -30,7 +30,7 @@ function PurchasesItem({
       <td>
         <span
           className={clsx(
-            status === "تکمیل‌شده"
+            status === "تکمیل‌شده" || status === "دریافت‌شده"
               ? "bg-success-bg text-success"
               : status === "در انتظار دریافت"
                 ? "bg-warning-bg text-warning"

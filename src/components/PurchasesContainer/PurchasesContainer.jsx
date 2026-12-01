@@ -1,16 +1,68 @@
-import React from "react";
+import React, { useReducer } from "react";
 import FilterPurchasesItem from "./FilterPurchasesItem";
 import PurchasesItem from "./PurchasesItem";
 import InfoCounter from "../../feature/components/InfoCounter";
 import Counter from "../../feature/components/Counter";
-import { purchases } from "../../data/purchases";
 import LastBuy from "./LastBuy";
+import useFetch from "../../hooks/useFetch";
 
 function PurchasesContainer() {
+  const { data: purchases } = useFetch("purchases");
+
+  const reducer = (state, action) => {
+    switch (action.type) {
+      case "searchInput":
+        return { ...state, searchInput: action.value };
+      case "statusPurch":
+        return { ...state, statusPurch: action.value };
+      case "suppliser":
+        return { ...state, suppliser: action.value };
+      case "clear":
+        return {
+          ...state,
+          searchInput: "",
+          statusPurch: "all",
+          suppliser: "all",
+        };
+
+      default:
+        return state;
+    }
+  };
+  const [state, dispatch] = useReducer(reducer, {
+    searchInput: "",
+    statusPurch: "all",
+    suppliser: "all",
+  });
+  const allStatus = () => {
+    let data = purchases.map((e) => e.status);
+    data = uniqueWords(data);
+    return data;
+  };
+  const allSuppliser = () => {
+    let data = purchases.map((e) => e.supplierName);
+    data = uniqueWords(data);
+    return data;
+  };
+  const uniqueWords = (words) => {
+    return words.reduce((acc, word) => {
+      if (!acc.includes(word)) {
+        acc.push(word);
+      }
+
+      return acc;
+    }, []);
+  };
+
   return (
     <>
       <div className="w-full border border-gray-200 rounded-2xl overflow-hidden mt-8 shadow-sm bg-white dark:bg-gray-800">
-        <FilterPurchasesItem />
+        <FilterPurchasesItem
+          state={state}
+          dispatch={dispatch}
+          allStatus={allStatus()}
+          allSuppliser={allSuppliser()}
+        />
         <div className="px-4 rounded-t-2xl overflow-hidden border-gray-200 pb-4">
           <table className="w-full shadow-sm  rounded-t-2xl overflow-hidden">
             <thead>
@@ -33,8 +85,8 @@ function PurchasesContainer() {
           </table>
         </div>
         <div className="flex justify-between mb-4 px-4">
-          <InfoCounter first={1} second={5} third={25} />
-          <Counter />
+          {/* <InfoCounter first={1} second={5} third={25} />
+          <Counter /> */}
         </div>
       </div>
       <LastBuy />
