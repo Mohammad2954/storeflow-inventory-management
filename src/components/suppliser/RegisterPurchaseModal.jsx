@@ -15,7 +15,9 @@ import useFetch from "../../hooks/useFetch";
 import { getData } from "../../feature/Getdata/getData";
 import toast from "react-hot-toast";
 import { FaAngleDown } from "react-icons/fa6";
-function RegisterPurchaseModal({ changeShow, supplier }) {
+function RegisterPurchaseModal({ changeShow, supplier, selectSup }) {
+  console.log(selectSup);
+
   const { data, loading, error } = useFetch("products");
   const { data: suppliers } = useFetch("suppliers");
   const [items, setItems] = useState([]);
@@ -24,6 +26,7 @@ function RegisterPurchaseModal({ changeShow, supplier }) {
   useEffect(() => {
     if (selectedSupplier !== "دیفالت") {
       setName(selectedSupplier);
+      getSuppliser(selectedSupplier);
     }
   }, [selectedSupplier]);
 
@@ -36,6 +39,14 @@ function RegisterPurchaseModal({ changeShow, supplier }) {
   const [description, setDescription] = useState("");
   const [name, setName] = useState(supplier?.name);
   const [idSup, setIdSup] = useState(supplier?.id);
+  const [code, setcode] = useState(supplier?.code);
+
+  const getSuppliser = (name) => {
+    let x = suppliers.find((e) => e.name === name);
+    if (x) {
+      setcode(x.code);
+    }
+  };
 
   const products = [];
   data.map((e) => {
@@ -162,12 +173,12 @@ function RegisterPurchaseModal({ changeShow, supplier }) {
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <div>
                 <p className="mb-1 text-xs text-gray-500">نام تأمین‌کننده</p>
-                <p className="font-semibold text-gray-800">پخش نوشیدنی آریا</p>
+                <p className="font-semibold text-gray-800">{name}</p>
               </div>
 
               <div>
                 <p className="mb-1 text-xs text-gray-500">کد تأمین‌کننده</p>
-                <p className="font-medium text-gray-700">SUP-002</p>
+                <p className="font-medium text-gray-700">{code}</p>
               </div>
 
               <div>
@@ -180,65 +191,68 @@ function RegisterPurchaseModal({ changeShow, supplier }) {
           </section>
 
           {/* suppliser information */}
-          <div className="relative w-1/2">
-            <button
-              type="button"
-              onClick={() => setOpen(!open)}
-              className="cursor-pointer flex w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 shadow-sm transition hover:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/20"
-            >
-              <span>
-                {selectedSupplier === "دیفالت"
-                  ? "انتخاب تأمین‌کننده"
-                  : selectedSupplier}
-              </span>
-              <FaAngleDown className="text-gray-400" />
-            </button>
-
-            {open && (
-              <div
-                className="absolute z-50 mt-2 w-full overflow-hidden
-      rounded-lg border border-gray-200 bg-white shadow-lg"
+          {selectSup ? (
+            <div className="relative w-1/2">
+              <button
+                type="button"
+                onClick={() => setOpen(!open)}
+                className="cursor-pointer flex w-full items-center justify-between rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm text-gray-700 shadow-sm transition hover:border-green-500 focus:outline-none focus:ring-2 focus:ring-green-500/20"
               >
-                <div
-                  className="max-h-40 overflow-y-auto p-1
-        [scrollbar-width:thin]"
-                >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedSupplier("دیفالت");
-                      setOpen(false);
-                    }}
-                    className="w-full rounded-md px-3 py-2 text-right
-          text-sm text-gray-600 hover:bg-gray-50"
-                  >
-                    انتخاب تأمین‌کننده
-                  </button>
+                <span>
+                  {selectedSupplier === "دیفالت"
+                    ? "انتخاب تأمین‌کننده"
+                    : selectedSupplier}
+                </span>
+                <FaAngleDown className="text-gray-400" />
+              </button>
 
-                  {suppliers.map((e) => (
+              {open && (
+                <div
+                  className="absolute z-50 mt-2 w-full overflow-hidden
+      rounded-lg border border-gray-200 bg-white shadow-lg"
+                >
+                  <div
+                    className="max-h-40 overflow-y-auto p-1
+        [scrollbar-width:thin]"
+                  >
                     <button
-                      key={e.id}
                       type="button"
                       onClick={() => {
-                        setSelectedSupplier(e.name);
-                        setIdSup(e.id);
+                        setSelectedSupplier("دیفالت");
                         setOpen(false);
                       }}
-                      className={`w-full truncate rounded-md px-3 py-2
+                      className="w-full rounded-md px-3 py-2 text-right
+          text-sm text-gray-600 hover:bg-gray-50"
+                    >
+                      انتخاب تأمین‌کننده
+                    </button>
+
+                    {suppliers.map((e) => (
+                      <button
+                        key={e.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSupplier(e.name);
+                          setIdSup(e.id);
+                          setOpen(false);
+                        }}
+                        className={`w-full truncate rounded-md px-3 py-2
               text-right text-sm transition
               ${
                 selectedSupplier === e.name
                   ? "bg-green-50 text-green-700"
                   : "text-gray-700 hover:bg-gray-50"
               }`}
-                    >
-                      {e.name}
-                    </button>
-                  ))}
+                      >
+                        {e.name}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            )}
-          </div>
+              )}
+            </div>
+          ) : null}
+
           {/* <section>
             <h3 className="mb-4 flex items-center gap-2 font-bold text-gray-800">
               <FiCalendar className="text-green-600" size={18} />

@@ -106,6 +106,7 @@ function Purchases() {
           changeShow={() => {
             setShow(!show);
           }}
+          selectSup={"true"}
         />
       ) : null}
     </>
