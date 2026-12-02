@@ -1,3 +1,4 @@
+import toast from "react-hot-toast";
 
 const API_URL = "http://localhost:3002/api";
 
@@ -19,11 +20,14 @@ export const getData = async (path, type = "GET", content) => {
   const result = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(
-      result?.message ||
+    // throw new Error(
+    //   result?.message ||
+    //   result?.error ||
+    //   `خطا در درخواست: ${response.status}`
+    // );
+    toast.error(result?.message ||
       result?.error ||
-      `خطا در درخواست: ${response.status}`
-    );
+      `خطا در درخواست: ${response.status}`)
   }
 
   return result;

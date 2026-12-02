@@ -23,6 +23,7 @@ function RegisterPurchaseModal({ changeShow, supplier, selectSup }) {
   const [items, setItems] = useState([]);
 
   const [selectedSupplier, setSelectedSupplier] = useState("دیفالت");
+
   useEffect(() => {
     if (selectedSupplier !== "دیفالت") {
       setName(selectedSupplier);
@@ -31,7 +32,6 @@ function RegisterPurchaseModal({ changeShow, supplier, selectSup }) {
   }, [selectedSupplier]);
 
   const [open, setOpen] = useState(false);
-
   const [shippingCost, setShippingCost] = useState(150000);
   const [paidAmount, setPaidAmount] = useState(2000000);
   const [expectedDate, setExpectedDate] = useState("");

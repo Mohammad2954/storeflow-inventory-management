@@ -5,6 +5,8 @@ import InfoCounter from "../../feature/components/InfoCounter";
 import Counter from "../../feature/components/Counter";
 import LastBuy from "./LastBuy";
 import useFetch from "../../hooks/useFetch";
+import { getData } from "../../feature/Getdata/getData";
+import toast from "react-hot-toast";
 
 function PurchasesContainer() {
   const { data: purchases } = useFetch("purchases");
@@ -53,6 +55,12 @@ function PurchasesContainer() {
       return acc;
     }, []);
   };
+  const delpurchase = async (id) => {
+    const data = await getData(`purchases/${id}`, "DELETE");
+    if (data.message === "سفارش خرید حذف شد.") {
+      toast.success(data.message);
+    }
+  };
 
   return (
     <>
@@ -79,7 +87,11 @@ function PurchasesContainer() {
             </thead>
             <tbody>
               {purchases.map((item) => (
-                <PurchasesItem key={item.id} {...item} />
+                <PurchasesItem
+                  key={item.id}
+                  {...item}
+                  delpurchase={delpurchase}
+                />
               ))}
             </tbody>
           </table>

@@ -2,7 +2,11 @@ import clsx from "clsx";
 import React from "react";
 import { FaEye } from "react-icons/fa6";
 import { HiDotsVertical } from "react-icons/hi";
-import { MdOutlineEditNote, MdOutlineModeEditOutline } from "react-icons/md";
+import {
+  MdDelete,
+  MdOutlineEditNote,
+  MdOutlineModeEditOutline,
+} from "react-icons/md";
 import { TbTrash } from "react-icons/tb";
 
 function PurchasesItem({
@@ -19,6 +23,7 @@ function PurchasesItem({
   shippingCost,
   description,
   items,
+  delpurchase,
 }) {
   return (
     <tr className="text-center mt-2 border-t border-gray-200">
@@ -48,6 +53,12 @@ function PurchasesItem({
         <div className="flex items-center justify-center gap-3">
           <FaEye className="text-gray-400 size-5" />
           <MdOutlineModeEditOutline className="text-gray-400 size-5" />
+          <MdDelete
+            onClick={() => {
+              delpurchase(id);
+            }}
+            className="text-gray-400 size-5 hover:text-red-800 cursor-pointer transition duration-200"
+          />
           <HiDotsVertical className="text-gray-400 size-5" />
         </div>
       </td>
