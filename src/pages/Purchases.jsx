@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import TopPage from "../feature/components/TopPage";
 import { FaTruck } from "react-icons/fa6";
 import PurchasesContainer from "../components/PurchasesContainer/PurchasesContainer";
+import AddSupliser from "../components/suppliser/AddSupliser";
 import CardSection from "../feature/Cards/CardSection";
 import useFetch from "../hooks/useFetch";
 import { findDataCards } from "../feature/GetDataCard/findDataCards";
@@ -11,10 +12,12 @@ import {
   FaShoppingCart,
 } from "react-icons/fa";
 import { getTodayDate } from "../feature/GetToday/getToday";
+import RegisterPurchaseModal from "../components/suppliser/RegisterPurchaseModal";
 
 function Purchases() {
   const { data: purchases } = useFetch("purchases");
   const { data: suppliers } = useFetch("suppliers");
+  const [show, setShow] = useState(false);
   const [dataCard, setDataCard] = useState([]);
 
   useEffect(() => {
@@ -88,10 +91,23 @@ function Purchases() {
       <div className="">
         <div className="flex items-center px-8 gap-2">
           <FaTruck className="size-8" />
-          <TopPage name={"خرید و تامین کالا"} btn={"ثبت خرید جدید"} />
+          <TopPage
+            name={"خرید و تامین کالا"}
+            btn={"ثبت خرید جدید"}
+            func={() => {
+              setShow(!show);
+            }}
+          />
         </div>
         <PurchasesContainer />
       </div>
+      {show ? (
+        <RegisterPurchaseModal
+          changeShow={() => {
+            setShow(!show);
+          }}
+        />
+      ) : null}
     </>
   );
 }
