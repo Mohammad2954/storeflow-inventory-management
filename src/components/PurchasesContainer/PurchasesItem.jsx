@@ -24,6 +24,8 @@ function PurchasesItem({
   description,
   items,
   delpurchase,
+  changeShow,
+  editpurchase,
 }) {
   return (
     <tr className="text-center mt-2 border-t border-gray-200">
@@ -52,7 +54,13 @@ function PurchasesItem({
       <td>
         <div className="flex items-center justify-center gap-3">
           <FaEye className="text-gray-400 size-5" />
-          <MdOutlineModeEditOutline className="text-gray-400 size-5" />
+          <MdOutlineModeEditOutline
+            onClick={() => {
+              editpurchase(id);
+              changeShow();
+            }}
+            className="text-gray-400 size-5 hover:text-blue-700 cursor-pointer transition duration-200 "
+          />
           <MdDelete
             onClick={() => {
               delpurchase(id);

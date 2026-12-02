@@ -1,4 +1,4 @@
-import React, { useReducer } from "react";
+import React, { useReducer, useState } from "react";
 import FilterPurchasesItem from "./FilterPurchasesItem";
 import PurchasesItem from "./PurchasesItem";
 import InfoCounter from "../../feature/components/InfoCounter";
@@ -7,9 +7,12 @@ import LastBuy from "./LastBuy";
 import useFetch from "../../hooks/useFetch";
 import { getData } from "../../feature/Getdata/getData";
 import toast from "react-hot-toast";
+import EditPurchaseModal from "./EditPurchaseModal";
 
 function PurchasesContainer() {
   const { data: purchases } = useFetch("purchases");
+  const [show, setShow] = useState(false);
+  const [purchaseFind, setpurchaseFind] = useState(null);
 
   const reducer = (state, action) => {
     switch (action.type) {
@@ -61,6 +64,16 @@ function PurchasesContainer() {
       toast.success(data.message);
     }
   };
+  const editpurchase = (id) => {
+    const data = purchases.find((e) => String(e.id) === String(id));
+
+    if (!data) {
+      toast.error("سفارش موردنظر پیدا نشد.");
+      return;
+    }
+
+    setpurchaseFind(data);
+  };
 
   return (
     <>
@@ -91,6 +104,10 @@ function PurchasesContainer() {
                   key={item.id}
                   {...item}
                   delpurchase={delpurchase}
+                  editpurchase={editpurchase}
+                  changeShow={() => {
+                    setShow(!show);
+                  }}
                 />
               ))}
             </tbody>
@@ -102,6 +119,14 @@ function PurchasesContainer() {
         </div>
       </div>
       <LastBuy />
+      {show && purchaseFind && (
+        <EditPurchaseModal
+          changeShow={() => {
+            setShow(!show);
+          }}
+          purchase={purchaseFind}
+        />
+      )}
     </>
   );
 }

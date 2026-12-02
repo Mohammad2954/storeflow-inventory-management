@@ -1278,43 +1278,146 @@ app.post(
   })
 );
 
+
 app.patch(
   '/api/purchases/:id',
   asyncRoute(async (req, res) => {
     const id = Number(req.params.id);
+    const body = req.body || {};
 
     const purchase = await prisma.purchase.findUnique({
       where: { id },
     });
 
-    if (!purchase) return missing(res);
+    if (!purchase) {
+      return missing(res, 'سفارش خرید پیدا نشد.');
+    }
 
     if (isReceived(purchase)) {
       return bad(res, 'خرید دریافت‌شده را نمی‌توان ویرایش کرد.');
     }
 
-    const data = whitelist(req.body || {}, [
-      'supplierId',
-      'expectedDate',
-      'description',
-    ]);
-
-    if (data.supplierId !== undefined) {
-      data.supplierId =
-        data.supplierId == null ? null : Number(data.supplierId);
+    if (isCancelled(purchase)) {
+      return bad(res, 'سفارش لغوشده را نمی‌توان ویرایش کرد.');
     }
 
-    const updated = await prisma.purchase.update({
-      where: { id },
-      data,
-    });
+    if (!Array.isArray(body.items) || body.items.length === 0) {
+      return bad(res, 'سفارش باید حداقل یک محصول داشته باشد.');
+    }
 
-    res.json({
-      message: 'اطلاعات خرید ویرایش شد.',
-      data: updated,
-    });
+    const supplierId = Number(body.supplierId);
+
+    if (!Number.isInteger(supplierId) || supplierId <= 0) {
+      return bad(res, 'تأمین‌کننده معتبر نیست.');
+    }
+
+    const shippingCost = num(body.shippingCost, NaN);
+
+    if (!Number.isFinite(shippingCost) || shippingCost < 0) {
+      return bad(res, 'هزینه ارسال معتبر نیست.');
+    }
+
+    try {
+      const updatedPurchase = await prisma.$transaction(async (tx) => {
+        const supplier = await tx.supplier.findUnique({
+          where: { id: supplierId },
+        });
+
+        if (!supplier) {
+          throw new Error('تأمین‌کننده انتخاب‌شده پیدا نشد.');
+        }
+
+        const items = [];
+
+        for (const raw of body.items) {
+          const productId = Number(getItemProductId(raw));
+          const quantity = num(raw.quantity, NaN);
+          const unitPrice = num(raw.unitPrice ?? raw.price, NaN);
+
+          if (!Number.isInteger(productId) || productId <= 0) {
+            throw new Error('محصول انتخاب‌شده معتبر نیست.');
+          }
+
+          if (!Number.isInteger(quantity) || quantity <= 0) {
+            throw new Error('تعداد خرید باید عدد صحیح مثبت باشد.');
+          }
+
+          if (!Number.isFinite(unitPrice) || unitPrice < 0) {
+            throw new Error('قیمت خرید معتبر نیست.');
+          }
+
+          const product = await tx.product.findUnique({
+            where: { id: productId },
+          });
+
+          if (!product) {
+            throw new Error(`محصول با شناسه ${productId} پیدا نشد.`);
+          }
+
+          items.push({
+            productId: product.id,
+            productName: product.name,
+            quantity,
+            unitPrice,
+            totalPrice: quantity * unitPrice,
+          });
+        }
+
+        const subtotal = items.reduce(
+          (sum, item) => sum + item.totalPrice,
+          0
+        );
+
+        const totalAmount = subtotal + shippingCost;
+        const paidAmount = paidOf(purchase);
+
+        if (paidAmount > totalAmount) {
+          throw new Error(
+            'مبلغ کل جدید نمی‌تواند از مبلغ پرداخت‌شده کمتر باشد.'
+          );
+        }
+
+        const paymentInfo = financial(totalAmount, paidAmount);
+
+        return tx.purchase.update({
+          where: { id },
+          data: {
+            supplierId,
+            supplierName: supplier.name,
+            expectedDate: body.expectedDate || null,
+            description: body.description || null,
+            shippingCost,
+            items,
+            itemsCount: items.reduce(
+              (sum, item) => sum + item.quantity,
+              0
+            ),
+            subtotal,
+            totalAmount,
+            total: totalAmount,
+            ...paymentInfo,
+          },
+        });
+      });
+
+      res.json({
+        message: 'سفارش خرید با موفقیت ویرایش شد.',
+        data: updatedPurchase,
+      });
+    } catch (error) {
+      if (
+        /پیدا نشد|معتبر نیست|باید عدد صحیح|نمی‌تواند|حداقل یک محصول/.test(
+          error.message
+        )
+      ) {
+        return bad(res, error.message);
+      }
+
+      throw error;
+    }
   })
 );
+
 
 app.delete(
   '/api/purchases/:id',
