@@ -1,62 +1,76 @@
 import React from "react";
 import { CiSearch } from "react-icons/ci";
 import { TbFilterMinus } from "react-icons/tb";
-import FindDate from "../../feature/components/FindDate";
 
-function FilterPurchasesItem({ state, dispatch, allStatus, allSuppliser }) {
+function FilterPurchasesItem({
+  state,
+  dispatch,
+  allStatus = [],
+  allSuppliser = [],
+}) {
   return (
-    <div className="flex items-center gap-4 p-4">
-      <div className="relative w-xl shrink-0">
-        <CiSearch className="absolute right-2 top-1/2 -translate-y-1/2 z-10 size-5" />
+    <div className="flex flex-wrap items-center gap-4 p-4">
+      <div className="relative w-full shrink-0 md:w-72">
+        <CiSearch className="absolute right-2 top-1/2 z-10 size-5 -translate-y-1/2" />
 
         <input
           value={state.searchInput}
-          onChange={(e) => {
-            dispatch({ type: "searchInput", value: e.target.value });
-          }}
-          className="border border-gray-300 outline-none py-2 px-4 pr-8 rounded-xl text-sm w-full"
+          onChange={(e) =>
+            dispatch({
+              type: "searchInput",
+              value: e.target.value,
+            })
+          }
+          className="w-full rounded-xl border border-gray-300 py-2 pr-8 pl-4 text-sm outline-none focus:border-green-500"
           type="text"
-          placeholder="جستجو نام یا کد ..."
+          placeholder="جستجو نام یا کد سفارش..."
         />
       </div>
 
-      <div className="flex items-center gap-4 w-full pr-4">
+      <div className="flex w-full flex-wrap items-center gap-3 md:w-auto md:flex-1">
         <select
-          className="text-sm border border-gray-300 shadow-sm px-4 py-2 rounded-lg outline-none bg-white"
-          defaultValue="all"
           value={state.statusPurch}
-          onChange={(e) => {
-            dispatch({ type: "statusPurch", value: e.target.value });
-          }}
+          onChange={(e) =>
+            dispatch({
+              type: "statusPurch",
+              value: e.target.value,
+            })
+          }
+          className="min-w-40 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm outline-none focus:border-green-500"
         >
           <option value="all">همه وضعیت‌ها</option>
-          {allStatus.map((e) => (
-            <option value={e}>{e}</option>
+
+          {allStatus.map((status) => (
+            <option key={status} value={status}>
+              {status}
+            </option>
           ))}
         </select>
 
-        {/* فیلتر تأمین‌کننده */}
         <select
           value={state.suppliser}
-          onChange={(e) => {
-            dispatch({ type: "suppliser", value: e.target.value });
-          }}
-          className="text-sm border border-gray-300 shadow-sm px-4 py-2 rounded-lg outline-none bg-white"
-          defaultValue="all"
+          onChange={(e) =>
+            dispatch({
+              type: "suppliser",
+              value: e.target.value,
+            })
+          }
+          className="min-w-48 rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm outline-none focus:border-green-500"
         >
           <option value="all">همه تأمین‌کنندگان</option>
-          {allSuppliser.map((e) => (
-            <option value={e}>{e}</option>
+
+          {allSuppliser.map((supplier) => (
+            <option key={supplier} value={supplier}>
+              {supplier}
+            </option>
           ))}
         </select>
       </div>
 
       <button
-        onClick={() => {
-          dispatch({ type: "clear" });
-        }}
+        onClick={() => dispatch({ type: "clear" })}
         type="button"
-        className="flex items-center justify-center gap-2 text-sm border bg-gray-200 border-gray-300 dark:bg-gray-800 shadow-sm px-4 py-2 rounded-lg whitespace-nowrap"
+        className="cursor-pointer flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg border border-gray-300 bg-gray-100 px-4 py-2 text-sm shadow-sm transition hover:bg-gray-200 dark:bg-gray-700 dark:text-white dark:hover:bg-gray-600"
       >
         <TbFilterMinus />
         پاک کردن فیلترها

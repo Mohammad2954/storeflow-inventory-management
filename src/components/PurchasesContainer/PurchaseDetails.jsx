@@ -73,8 +73,6 @@ function InfoItem({ label, value }) {
 }
 
 function PurchaseDetails({ purchase, close }) {
-  console.log(purchase);
-
   if (!purchase) return null;
 
   const items = Array.isArray(purchase.items) ? purchase.items : [];

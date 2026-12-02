@@ -74,7 +74,6 @@ function PurchasesItem({
             }}
             className="text-gray-400 size-5 hover:text-red-800 cursor-pointer transition duration-200"
           />
-          <HiDotsVertical className="text-gray-400 size-5 hover:text-blue-700 cursor-pointer transition duration-200" />
         </div>
       </td>
     </tr>
