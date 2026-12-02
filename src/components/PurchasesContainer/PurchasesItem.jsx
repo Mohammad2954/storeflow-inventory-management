@@ -26,6 +26,7 @@ function PurchasesItem({
   delpurchase,
   changeShow,
   editpurchase,
+  showDetailItem,
 }) {
   return (
     <tr className="text-center mt-2 border-t border-gray-200">
@@ -53,7 +54,13 @@ function PurchasesItem({
       <td>{receivedDate ? receivedDate : "دریافت نشده"}</td>
       <td>
         <div className="flex items-center justify-center gap-3">
-          <FaEye className="text-gray-400 size-5" />
+          <FaEye
+            onClick={() => {
+              editpurchase(id);
+              showDetailItem();
+            }}
+            className="text-gray-400 size-5 hover:text-blue-700 cursor-pointer transition duration-200"
+          />
           <MdOutlineModeEditOutline
             onClick={() => {
               editpurchase(id);
@@ -67,7 +74,7 @@ function PurchasesItem({
             }}
             className="text-gray-400 size-5 hover:text-red-800 cursor-pointer transition duration-200"
           />
-          <HiDotsVertical className="text-gray-400 size-5" />
+          <HiDotsVertical className="text-gray-400 size-5 hover:text-blue-700 cursor-pointer transition duration-200" />
         </div>
       </td>
     </tr>

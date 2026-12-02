@@ -8,10 +8,13 @@ import useFetch from "../../hooks/useFetch";
 import { getData } from "../../feature/Getdata/getData";
 import toast from "react-hot-toast";
 import EditPurchaseModal from "./EditPurchaseModal";
+import SupplierDetailsDesign from "../suppliser/SupplierDetails";
+import PurchaseDetails from "./PurchaseDetails";
 
 function PurchasesContainer() {
   const { data: purchases } = useFetch("purchases");
   const [show, setShow] = useState(false);
+  const [showDetail, setShowDetail] = useState(false);
   const [purchaseFind, setpurchaseFind] = useState(null);
 
   const reducer = (state, action) => {
@@ -108,6 +111,9 @@ function PurchasesContainer() {
                   changeShow={() => {
                     setShow(!show);
                   }}
+                  showDetailItem={() => {
+                    setShowDetail(!showDetail);
+                  }}
                 />
               ))}
             </tbody>
@@ -118,7 +124,7 @@ function PurchasesContainer() {
           <Counter /> */}
         </div>
       </div>
-      <LastBuy />
+      {/* <LastBuy /> */}
       {show && purchaseFind && (
         <EditPurchaseModal
           changeShow={() => {
@@ -127,6 +133,14 @@ function PurchasesContainer() {
           purchase={purchaseFind}
         />
       )}
+      {showDetail ? (
+        <PurchaseDetails
+          close={() => {
+            setShowDetail(!showDetail);
+          }}
+          purchase={purchaseFind}
+        />
+      ) : null}
     </>
   );
 }
