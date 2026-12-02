@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import { useState } from "react";
 import {
   FiX,
@@ -21,6 +21,12 @@ function RegisterPurchaseModal({ changeShow, supplier }) {
   const [items, setItems] = useState([]);
 
   const [selectedSupplier, setSelectedSupplier] = useState("دیفالت");
+  useEffect(() => {
+    if (selectedSupplier !== "دیفالت") {
+      setName(selectedSupplier);
+    }
+  }, [selectedSupplier]);
+
   const [open, setOpen] = useState(false);
 
   const [shippingCost, setShippingCost] = useState(150000);
@@ -215,6 +221,7 @@ function RegisterPurchaseModal({ changeShow, supplier }) {
                       type="button"
                       onClick={() => {
                         setSelectedSupplier(e.name);
+                        setIdSup(e.id);
                         setOpen(false);
                       }}
                       className={`w-full truncate rounded-md px-3 py-2
