@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import React from "react";
 import { BsThreeDots, BsThreeDotsVertical } from "react-icons/bs";
+import { FaEye } from "react-icons/fa";
 
 function SalesItem({
   id,
@@ -12,6 +13,8 @@ function SalesItem({
   discount,
   paymentMethod,
   status,
+  show,
+  findSale,
 }) {
   return (
     <tr className="text-center mt-2 border-t border-gray-200">
@@ -43,6 +46,13 @@ function SalesItem({
       <td>
         <div className="flex items-center justify-center gap-3">
           <BsThreeDotsVertical className="text-gray-400 size-5" />
+          <FaEye
+            onClick={() => {
+              findSale(id);
+              show();
+            }}
+            className="text-gray-400 size-5 cursor-pointer hover:text-blue-500 transition duration-300 ease-in"
+          />
         </div>
       </td>
     </tr>
