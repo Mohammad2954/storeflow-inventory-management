@@ -12,10 +12,12 @@ import CardSection from "../feature/Cards/CardSection";
 import useFetch from "../hooks/useFetch";
 import { findDataCards } from "../feature/GetDataCard/findDataCards";
 import { getTodayDate } from "../feature/GetToday/getToday";
+import NewSaleModal from "../components/Sales/NewSaleModal";
 
 function Sales() {
   const { data } = useFetch("sales");
   const [dataCard, setDataCard] = useState([]);
+  const [showAdd, setShowAdd] = useState(false);
 
   useEffect(() => {
     if (data.length > 0) {
@@ -93,10 +95,23 @@ function Sales() {
       <div className="">
         <div className="flex items-center px-8 gap-2">
           <FaShoppingBasket className="size-8" />
-          <TopPage name={"فروش ها"} btn={"ثبت فروش جدید"} />
+          <TopPage
+            name={"فروش ها"}
+            btn={"ثبت فروش جدید"}
+            func={() => {
+              setShowAdd(!showAdd);
+            }}
+          />
         </div>
         <SalesContainer />
       </div>
+      {showAdd ? (
+        <NewSaleModal
+          onClose={() => {
+            setShowAdd(!showAdd);
+          }}
+        />
+      ) : null}
     </>
   );
 }
