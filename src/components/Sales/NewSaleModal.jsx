@@ -13,73 +13,28 @@ import {
   FiFileText,
   FiAlertCircle,
 } from "react-icons/fi";
-
-// داده‌های تستی مشتریان
-const TEST_CUSTOMERS = [
-  { id: 1, code: "CUS-001", name: "علی رضایی", phone: "09123456789" },
-  { id: 2, code: "CUS-002", name: "سارا محمدی", phone: "09121112233" },
-  { id: 3, code: "CUS-003", name: "محمد کریمی", phone: "09123334455" },
-];
-
-// داده‌های تستی محصولات
-const TEST_PRODUCTS = [
-  {
-    id: 1,
-    name: "قهوه اسپرسو",
-    sku: "CF-001",
-    price: 450000,
-    stock: 24,
-    image: "☕",
-  },
-  {
-    id: 2,
-    name: "ماگ سرامیکی",
-    sku: "HM-001",
-    price: 280000,
-    stock: 12,
-    image: "🥤",
-  },
-  {
-    id: 3,
-    name: "چای سبز",
-    sku: "FD-001",
-    price: 195000,
-    stock: 8,
-    image: "🍵",
-  },
-  {
-    id: 4,
-    name: "قهوه ترک",
-    sku: "CF-002",
-    price: 320000,
-    stock: 15,
-    image: "🫘",
-  },
-];
+import useFetch from "../../hooks/useFetch";
 
 const formatPrice = (value) => new Intl.NumberFormat("fa-IR").format(value);
 
 const PAYMENT_METHODS = [
   { value: "cash", label: "نقدی" },
   { value: "card", label: "کارت‌خوان" },
-  { value: "transfer", label: "انتقال بانکی" },
+  { value: "transfer", label: "چک" },
 ];
 
 function NewSaleModal({ onClose, onSubmit }) {
+  const { data: customers } = useFetch("customers");
+  const { data: products } = useFetch("products");
+
   const [customerId, setCustomerId] = useState("1");
   const [paymentMethod, setPaymentMethod] = useState("cash");
   const [discount, setDiscount] = useState("0");
   const [paidAmount, setPaidAmount] = useState(null);
   const [search, setSearch] = useState("");
   const [showProducts, setShowProducts] = useState(false);
-  const [items, setItems] = useState([
-    { ...TEST_PRODUCTS[0], quantity: 1 },
-    { ...TEST_PRODUCTS[1], quantity: 2 },
-    { ...TEST_PRODUCTS[2], quantity: 1 },
-  ]);
+  const [items, setItems] = useState([]);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState(false);
-  const [createdSale, setCreatedSale] = useState(null);
 
   const subtotal = useMemo(
     () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
@@ -106,7 +61,7 @@ function NewSaleModal({ onClose, onSubmit }) {
         ? "پرداخت ناقص"
         : "پرداخت‌نشده";
 
-  const filteredProducts = TEST_PRODUCTS.filter(
+  const filteredProducts = (products || []).filter(
     (product) =>
       `${product.name} ${product.sku}`
         .toLowerCase()
@@ -154,7 +109,7 @@ function NewSaleModal({ onClose, onSubmit }) {
     setError("");
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setError("");
 
@@ -186,21 +141,29 @@ function NewSaleModal({ onClose, onSubmit }) {
     }
 
     const customer =
-      TEST_CUSTOMERS.find((item) => String(item.id) === customerId) || null;
+      customerId === "guest"
+        ? null
+        : (customers || []).find(
+            (item) => String(item.id) === String(customerId),
+          ) || null;
 
     const sale = {
       id: Date.now(),
       invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
       date: new Date().toISOString(),
+
+      customerId: Number(customer?.id),
       customer,
+
       items: items.map((item) => ({
-        productId: item.id,
+        productId: Number(item.id),
         productName: item.name,
         sku: item.sku,
-        quantity: item.quantity,
-        unitPrice: item.price,
-        totalPrice: item.price * item.quantity,
+        quantity: Number(item.quantity),
+        unitPrice: Number(item.price),
+        totalPrice: Number(item.price) * Number(item.quantity),
       })),
+
       subtotal,
       discountPercent,
       discountAmount,
@@ -212,13 +175,19 @@ function NewSaleModal({ onClose, onSubmit }) {
       status: "تکمیل‌شده",
     };
 
-    // در صورت اتصال بک‌اند، اطلاعات به والد ارسال می‌شود.
-    if (onSubmit) {
-      onSubmit(sale);
-    }
+    try {
+      if (typeof onSubmit !== "function") {
+        throw new Error("تابع ثبت فروش تعریف نشده است.");
+      }
 
-    setCreatedSale(sale);
-    setSuccess(true);
+      // منتظر پاسخ API می‌مانیم؛ والد toast موفقیت/خطا را نمایش می‌دهد.
+      await onSubmit(sale);
+      onClose?.();
+    } catch (submitError) {
+      setError(
+        submitError?.message || "ثبت فروش ناموفق بود. دوباره تلاش کنید.",
+      );
+    }
   };
 
   const inputClass =
@@ -268,41 +237,7 @@ function NewSaleModal({ onClose, onSubmit }) {
           </button>
         </header>
 
-        {success ? (
-          <div className="flex-1 overflow-y-auto p-6 sm:p-10">
-            <div className="mx-auto max-w-lg rounded-2xl border border-green-100 bg-white p-6 text-center sm:p-10">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-green-600">
-                <FiCheck size={32} />
-              </div>
-
-              <h3 className="mt-5 text-xl font-bold text-gray-900">
-                فاکتور آزمایشی ثبت شد
-              </h3>
-
-              <p className="mt-2 text-sm text-gray-500">
-                شماره فاکتور: {createdSale?.invoiceNumber}
-              </p>
-
-              <p className="mt-6 text-sm text-gray-600">مبلغ نهایی</p>
-              <p className="mt-1 text-2xl font-extrabold text-green-600">
-                {formatPrice(createdSale?.totalAmount || 0)}
-                <span className="mr-2 text-sm font-normal">تومان</span>
-              </p>
-
-              <p className="mt-3 text-sm text-gray-500">
-                وضعیت: {createdSale?.paymentStatus}
-              </p>
-
-              <button
-                type="button"
-                onClick={onClose}
-                className="mt-7 w-full rounded-xl bg-green-600 px-5 py-3 font-semibold text-white transition hover:bg-green-700"
-              >
-                بستن
-              </button>
-            </div>
-          </div>
-        ) : (
+        <>
           <form
             onSubmit={handleSubmit}
             className="flex min-h-0 flex-1 flex-col"
@@ -330,7 +265,7 @@ function NewSaleModal({ onClose, onSubmit }) {
                       onChange={(event) => setCustomerId(event.target.value)}
                       className={inputClass}
                     >
-                      {TEST_CUSTOMERS.map((customer) => (
+                      {(customers || []).map((customer) => (
                         <option key={customer.id} value={customer.id}>
                           {customer.name} ({customer.code})
                         </option>
@@ -371,7 +306,7 @@ function NewSaleModal({ onClose, onSubmit }) {
                   <button
                     type="button"
                     onClick={() => setShowProducts((prev) => !prev)}
-                    className="flex items-center gap-2 rounded-xl bg-green-600 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
+                    className="cursor-pointer flex items-center gap-2 rounded-xl bg-green-600 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-700"
                   >
                     {showProducts ? <FiX size={16} /> : <FiPlus size={16} />}
                     افزودن محصول
@@ -403,10 +338,6 @@ function NewSaleModal({ onClose, onSubmit }) {
                           className="flex items-center justify-between gap-3 rounded-xl border border-gray-200 bg-white p-3 text-right transition hover:border-green-300 hover:bg-green-50 disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <span className="flex min-w-0 items-center gap-3">
-                            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-gray-100 text-xl">
-                              {product.image}
-                            </span>
-
                             <span className="min-w-0">
                               <span className="block truncate text-sm font-semibold text-gray-800">
                                 {product.name}
@@ -460,9 +391,6 @@ function NewSaleModal({ onClose, onSubmit }) {
                         <tr key={item.id}>
                           <td className="px-5 py-4">
                             <div className="flex items-center gap-3">
-                              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-2xl">
-                                {item.image}
-                              </span>
                               <span>
                                 <span className="block font-semibold text-gray-800">
                                   {item.name}
@@ -545,10 +473,6 @@ function NewSaleModal({ onClose, onSubmit }) {
                       className="rounded-xl border border-gray-100 p-3"
                     >
                       <div className="flex items-start gap-3">
-                        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gray-50 text-2xl">
-                          {item.image}
-                        </span>
-
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-2">
                             <div>
@@ -789,7 +713,7 @@ function NewSaleModal({ onClose, onSubmit }) {
               </button>
             </footer>
           </form>
-        )}
+        </>
       </section>
     </div>
   );

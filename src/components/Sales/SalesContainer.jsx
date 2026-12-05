@@ -7,8 +7,10 @@ import SalesItem from "./SalesItem";
 import InfoCounter from "../../feature/components/InfoCounter";
 import Counter from "../../feature/components/Counter";
 import { categorySales } from "../../data/reportData";
+import useFetch from "../../hooks/useFetch";
 
 function SalesContainer() {
+  const { data: sales } = useFetch("sales");
   return (
     <div>
       <div className="grid grid-cols-2 gap-6 mt-8">
@@ -36,7 +38,7 @@ function SalesContainer() {
               </tr>
             </thead>
             <tbody>
-              {salesInvoices.map((item) => (
+              {sales.map((item) => (
                 <SalesItem key={item.id} {...item} />
               ))}
             </tbody>
